@@ -1,0 +1,51 @@
+<UserControl x:Class="Screeny.Controls.FpsPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0">
+            <TextBox x:Name="ValueBox"
+                     Style="{StaticResource InputTextBoxStyle}"
+                     Padding="14,10,42,10"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     MaxLength="3"
+                     TextChanged="ValueBox_TextChanged"
+                     LostFocus="ValueBox_LostFocus"
+                     PreviewTextInput="ValueBox_PreviewTextInput"
+                     PreviewKeyDown="ValueBox_PreviewKeyDown"
+                     ToolTip="Введите значение от 1 до 60" />
+            <Button x:Name="DropButton"
+                    Style="{StaticResource IconButtonStyle}"
+                    Width="32" Height="32"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Margin="0,0,6,0"
+                    Click="DropButton_Click"
+                    ToolTip="Открыть список частот">
+                <Path Data="M5,8 L10,13 L15,8" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.8"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="14" Height="9" Stretch="Uniform" />
+            </Button>
+        </Grid>
+        <TextBlock x:Name="ErrorText" Grid.Row="1" Text="Введите число от 1 до 60"
+                   FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource DangerBrush}"
+                   Margin="4,5,0,0" Visibility="Collapsed" />
+        <Popup x:Name="DropPopup" PlacementTarget="{Binding ElementName=ValueBox}" Placement="Bottom"
+               StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="8" HorizontalOffset="-100">
+            <Border Width="284" Background="{DynamicResource SurfaceStrongBrush}" BorderBrush="{DynamicResource BorderStrongBrush}"
+                    BorderThickness="1" CornerRadius="15" Padding="12" Effect="{StaticResource PopupShadow}">
+                <StackPanel>
+                    <TextBlock Text="ЧАСТОТА КАДРОВ" Style="{StaticResource EyebrowText}" Margin="4,2,0,9" />
+                    <UniformGrid x:Name="PresetGrid" Columns="4" />
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="2,5,2,9" />
+                    <TextBlock Text="Своё значение введите в поле — от 1 до 60. Выше 30 FPS GIF растёт очень быстро."
+                               Style="{StaticResource CaptionText}" Margin="4,0,4,2" LineHeight="16" />
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>
