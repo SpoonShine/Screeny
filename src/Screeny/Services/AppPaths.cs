@@ -25,9 +25,7 @@ public static class AppPaths
         var path = Environment.ProcessPath;
         if (!string.IsNullOrEmpty(path) && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             return path;
-        var asm = System.Reflection.Assembly.GetEntryAssembly()?.Location;
-        if (!string.IsNullOrEmpty(asm)) return asm;
-        return "Screeny.exe";
+        return Path.Combine(AppContext.BaseDirectory, "Screeny.exe");
     }
 
     public static string NewTempFile(string extension)

@@ -185,7 +185,7 @@ public static class ColorUtils
     {
         double lum = RelativeLuminance(accent);
         if (lightTheme)
-            return lum > 0.34 ? AdjustLuminance(accent, 0.27) : accent;
+            return lum > 0.20 ? AdjustLuminance(accent, 0.25) : accent;
         return lum < 0.60 ? AdjustLuminance(accent, 0.68) : accent;
     }
 

@@ -291,28 +291,28 @@ internal static class Program
 
     private static async Task TestTrim(GifEncoderService encoder, FfmpegService ffmpeg)
     {
-        Console.WriteLine("\n== trim fallback (120s busy clip, limit 1 MB) ==");
-        string busy = Path.Combine(OutDir, "busy-640x360-20fps-120s.mkv");
+        Console.WriteLine("\n== trim fallback (180s busy clip, limit 1 MB) ==");
+        string busy = Path.Combine(OutDir, "busy-640x360-20fps-180s.mkv");
         if (!File.Exists(busy))
         {
-            Console.WriteLine("  generating 120s busy clip...");
-            await GenerateBusy(ffmpeg, busy, 120);
+            Console.WriteLine("  generating 180s busy clip...");
+            await GenerateBusy(ffmpeg, busy, 180);
         }
-        Check(File.Exists(busy), "generated 120s busy clip", File.Exists(busy) ? $"{new FileInfo(busy).Length / 1024}KB" : "missing");
+        Check(File.Exists(busy), "generated 180s busy clip", File.Exists(busy) ? $"{new FileInfo(busy).Length / 1024}KB" : "missing");
         if (!File.Exists(busy)) return;
-        string outPath = Path.Combine(OutDir, "trim-120s-limit1mb.gif");
+        string outPath = Path.Combine(OutDir, "trim-180s-limit1mb.gif");
         var before = DateTime.UtcNow;
         var res = await encoder.EncodeAsync(new GifEncodeRequest
         {
             Kind = GifEncodeKind.Recording, SourcePath = busy, OutputPath = outPath,
             SourceWidth = 640, SourceHeight = 360,
-            DurationSeconds = 120, Fps = 20, Quality = GifQuality.Maximum, MaxFileSizeMb = 1,
+            DurationSeconds = 180, Fps = 20, Quality = GifQuality.Maximum, MaxFileSizeMb = 1,
         });
         var info = GifInspector.Read(outPath);
         double seconds = (DateTime.UtcNow - before).TotalSeconds;
         Check(res.Success && res.SizeBytes <= 1024 * 1024, "trimmed GIF within 1 MB",
             $"success={res.Success} size={res.SizeBytes} ({FileActions.FormatSize(res.SizeBytes)}) frames={info?.DelaysCs.Count} dur={res.DurationSeconds:0.##}s trim={res.Trimmed} in {seconds:0.0}s note={res.Note ?? "-"} err={res.Error ?? "-"}");
-        Check(res.Trimmed && res.DurationSeconds < 119, "trim fallback actually shortened duration",
+        Check(res.Trimmed && res.DurationSeconds < 179, "trim fallback actually shortened duration",
             $"trim={res.Trimmed} dur={res.DurationSeconds:0.##}s");
     }
 

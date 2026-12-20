@@ -27,8 +27,8 @@
                 <Grid Grid.Row="0">
                     <StackPanel>
                         <TextBlock Text="ИСХОДНОЕ ИЗОБРАЖЕНИЕ" Style="{StaticResource EyebrowText}" />
-                        <TextBlock Text="Перетащите картинку — или выберите файл" FontFamily="Segoe UI" FontSize="22" FontWeight="Bold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,7,110,0" TextWrapping="Wrap" />
+                        <TextBlock Text="Перетащите картинку — или выберите файл" FontFamily="Segoe UI" FontSize="21" FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,7,100,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="8" Padding="9,4" HorizontalAlignment="Right" VerticalAlignment="Top">
                         <TextBlock Text="СТАТИЧНЫЙ GIF" Style="{StaticResource EyebrowText}" Foreground="{DynamicResource TextAccentBrush}" />

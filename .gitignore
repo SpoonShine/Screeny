@@ -1,0 +1,12 @@
+# Build outputs
+bin/
+obj/
+dist/
+*.user
+.vs/
+
+# Test scratch space
+research/smoke/
+research/lead-tests/
+screenshots/selection-*.png
+screenshots/selection-test-error.txt
