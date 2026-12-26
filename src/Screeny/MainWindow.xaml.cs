@@ -76,6 +76,28 @@ public partial class MainWindow : Window
     private bool _selectionOpen;
     private bool _stopInProgress;
     private bool _trayHintShown;
+    private bool _resultOpen;
+    private readonly long _appStartUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    private long _recordingStartUnix;
+    private long _processingStartUnix;
+
+    public long AppStartUnix => _appStartUnix;
+
+    public DiscordPresenceContext DiscordContext => new(
+        Page: _page switch
+        {
+            Page.Convert => DiscordAppPage.Convert,
+            Page.Text => DiscordAppPage.Text,
+            Page.Settings => DiscordAppPage.Settings,
+            _ => DiscordAppPage.Record,
+        },
+        IsSelecting: _selectionOpen,
+        IsRecording: _state == ShellState.Recording,
+        IsProcessing: _state == ShellState.Processing,
+        IsResultOpen: _resultOpen,
+        RecordingStartUnix: _recordingStartUnix,
+        ProcessingStartUnix: _processingStartUnix,
+        AppStartUnix: _appStartUnix);
 
     private RecordingSession? _session;
     private RecordingHud? _hud;
@@ -126,6 +148,12 @@ public partial class MainWindow : Window
             string path = App.OpenOnStartupPath;
             _ = OpenExternalFileAsync(path);
         }
+        RefreshDiscordPresence();
+    }
+
+    private void RefreshDiscordPresence()
+    {
+        App.SyncDiscord();
     }
 
     private async Task OpenExternalFileAsync(string path)
@@ -458,10 +486,11 @@ public partial class MainWindow : Window
                 break;
             case Page.Settings:
                 PageTitle.Text = "Настройки";
-                PageSubtitle.Text = "Фон, качество записи, лимиты и поведение Screeny — всё в одном месте.";
+                PageSubtitle.Text = "Фон, качество записи, Discord Rich Presence и поведение Screeny — всё в одном месте.";
                 SettingsPage.OnActivated();
                 break;
         }
+        RefreshDiscordPresence();
     }
 
     // ══════════════════════════ Сайдбар / тосты ══════════════════════════
@@ -522,6 +551,7 @@ public partial class MainWindow : Window
 
         var s = App.Settings;
         _selectionOpen = true;
+        RefreshDiscordPresence();
         if (IsVisible) Hide();
         await Task.Delay(150);
 
@@ -535,11 +565,13 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _selectionOpen = false;
+            RefreshDiscordPresence();
             ShowFromTray();
             MessageWindow.Show(IsVisible ? this : null, "Не удалось открыть выбор области", ex.Message);
             return;
         }
         _selectionOpen = false;
+        RefreshDiscordPresence();
 
         if (region == null)
         {
@@ -557,6 +589,7 @@ public partial class MainWindow : Window
             ShowFromTray();
             Navigate(Page.Record);
             RecordPage.ShowIdle();
+            RefreshDiscordPresence();
             MessageWindow.Show(this, "Не удалось начать запись", error ?? "Проверьте, что область не перекрыта защищённым окном, и попробуйте снова.", AppPaths.FfmpegLogFile);
             return;
         }
@@ -565,7 +598,9 @@ public partial class MainWindow : Window
         _region = session.Region;
         _state = ShellState.Recording;
         _stopInProgress = false;
+        _recordingStartUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         _recordClock.Restart();
+        RefreshDiscordPresence();
         session.UnexpectedExit += OnUnexpectedRecordingExit;
 
         RecordPage.ShowRecording(_region);
@@ -639,6 +674,9 @@ public partial class MainWindow : Window
         AppPaths.TryDelete(e.IntermediatePath);
         _state = ShellState.Idle;
         _stopInProgress = false;
+        _recordingStartUnix = 0;
+        _processingStartUnix = 0;
+        RefreshDiscordPresence();
         RefreshSidebar();
 
         if (_exitWhenDone) { ExitNow(); return; }
@@ -678,7 +716,9 @@ public partial class MainWindow : Window
         {
             _state = ShellState.Idle;
             _stopInProgress = false;
+            _recordingStartUnix = 0;
             AppPaths.TryDelete(stop.IntermediatePath);
+            RefreshDiscordPresence();
             RefreshSidebar();
             if (_exitWhenDone) { ExitNow(); return; }
             ShowFromTray();
@@ -689,6 +729,8 @@ public partial class MainWindow : Window
         }
 
         _state = ShellState.Processing;
+        _processingStartUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        RefreshDiscordPresence();
         if (!_exitWhenDone)
         {
             ShowFromTrayQuietly();
@@ -728,6 +770,8 @@ public partial class MainWindow : Window
         AppPaths.TryDelete(stop.IntermediatePath);
         _state = ShellState.Idle;
         _stopInProgress = false;
+        _recordingStartUnix = 0;
+        RefreshDiscordPresence();
         RefreshSidebar();
 
         if (!result.Success)
@@ -812,6 +856,8 @@ public partial class MainWindow : Window
     {
         try
         {
+            _resultOpen = true;
+            RefreshDiscordPresence();
             if (App.Settings.AutoOpenResult) FileActions.OpenFile(result.OutputPath);
             if (!IsVisible)
             {
@@ -822,12 +868,17 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            _resultOpen = false;
+            RefreshDiscordPresence();
             ShowToast("GIF сохранён, но не удалось показать предпросмотр: " + ex.Message, true);
         }
     }
 
     private void OnResultClosed(object? sender, EventArgs e)
     {
+        _resultOpen = false;
+        _processingStartUnix = 0;
+        RefreshDiscordPresence();
         if (_exitWhenDone) ExitNow();
         RefreshSidebar();
     }

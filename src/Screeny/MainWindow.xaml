@@ -98,7 +98,7 @@
                                     <TextBlock Text="Свернуть в трей" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                            <TextBlock Text="Screeny 1.0 · GIF Studio" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,7,0,0" />
+                            <TextBlock Text="Screeny 1.1 · GIF Studio" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,7,0,0" />
                         </StackPanel>
                     </Grid>
                 </Border>

@@ -5,7 +5,7 @@ using Screeny.Services;
 namespace Screeny.Models;
 
 /// <summary>Все пользовательские настройки Screeny. Хранятся в %LOCALAPPDATA%\Screeny\settings.json.</summary>
-public sealed class AppSettings
+public sealed record AppSettings
 {
     public const int MinColors = 2;
     public const int MaxColors = 6;
@@ -35,6 +35,23 @@ public sealed class AppSettings
     public int CountdownSeconds { get; set; } = 3;
     public string SaveFolder { get; set; } = "";
     public bool AutoOpenResult { get; set; }
+
+    // ── Discord Rich Presence ──────────────────────────────────────────────
+    public bool DiscordEnabled { get; set; } = true;
+    public string DiscordApplicationId { get; set; } = "";
+    public DiscordPresenceMode DiscordMode { get; set; } = DiscordPresenceMode.Auto;
+    public string DiscordPreset { get; set; } = "Авто";
+    public string DiscordDetails { get; set; } = "";
+    public string DiscordState { get; set; } = "";
+    public string DiscordLargeImage { get; set; } = "";
+    public string DiscordLargeText { get; set; } = "";
+    public string DiscordSmallImage { get; set; } = "";
+    public string DiscordSmallText { get; set; } = "";
+    public string DiscordButton1Label { get; set; } = "";
+    public string DiscordButton1Url { get; set; } = "";
+    public string DiscordButton2Label { get; set; } = "";
+    public string DiscordButton2Url { get; set; } = "";
+    public bool DiscordShowTimer { get; set; } = true;
 
     // ── Память редактора текста / палитры ──────────────────────────────────
     public TextPosition TextPosition { get; set; } = TextPosition.Center;
@@ -93,6 +110,62 @@ public sealed class AppSettings
         SaveFolder = (SaveFolder ?? "").Trim();
         if (SaveFolder.Length == 0)
             SaveFolder = DefaultSaveFolder();
+
+        // Discord Rich Presence
+        if (!Enum.IsDefined(DiscordMode)) DiscordMode = DiscordPresenceMode.Auto;
+        DiscordApplicationId = DiscordPresenceBuilder.NormalizeApplicationId(DiscordApplicationId);
+        DiscordDetails = CleanPresenceText(DiscordDetails, 128);
+        DiscordState = CleanPresenceText(DiscordState, 128);
+        DiscordLargeImage = CleanPresenceAsset(DiscordLargeImage);
+        DiscordLargeText = CleanPresenceText(DiscordLargeText, 128);
+        DiscordSmallImage = CleanPresenceAsset(DiscordSmallImage);
+        DiscordSmallText = CleanPresenceText(DiscordSmallText, 128);
+        DiscordButton1Label = CleanPresenceText(DiscordButton1Label, 32);
+        DiscordButton1Url = CleanPresenceUrl(DiscordButton1Url);
+        DiscordButton2Label = CleanPresenceText(DiscordButton2Label, 32);
+        DiscordButton2Url = CleanPresenceUrl(DiscordButton2Url);
+        DiscordPreset = string.IsNullOrWhiteSpace(DiscordPreset) ? "Авто" : DiscordPreset.Trim();
+        if (DiscordPreset != "Своё" && !Presets.DiscordPresets.Any(p => p.Name == DiscordPreset))
+            DiscordPreset = "Своё";
+    }
+
+    private static string CleanPresenceText(string? raw, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        var sb = new System.Text.StringBuilder();
+        bool pendingSpace = false;
+        foreach (char ch in raw)
+        {
+            if (char.IsControl(ch) || char.IsWhiteSpace(ch))
+            {
+                if (sb.Length > 0) pendingSpace = true;
+                continue;
+            }
+            if (pendingSpace)
+            {
+                sb.Append(' ');
+                pendingSpace = false;
+            }
+            sb.Append(ch);
+        }
+        var text = sb.ToString().Trim();
+        return text.Length <= maxLength ? text : text[..maxLength].TrimEnd();
+    }
+
+    private static string CleanPresenceAsset(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        var text = raw.Trim();
+        foreach (char ch in text)
+            if (char.IsControl(ch) || char.IsWhiteSpace(ch)) return "";
+        return text.Length <= 512 ? text : text[..512];
+    }
+
+    private static string CleanPresenceUrl(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        var text = raw.Trim();
+        return text.Length <= 512 ? text : text[..512];
     }
 
     public static string DefaultSaveFolder()

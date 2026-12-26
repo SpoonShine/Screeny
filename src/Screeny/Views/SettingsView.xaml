@@ -15,6 +15,8 @@
                              IsChecked="True" Padding="16,9" FontSize="13" Margin="0,0,8,0" Checked="Tab_Checked" />
                 <RadioButton x:Name="TabRecord" Style="{StaticResource ChipRadioStyle}" GroupName="SettingsTabs" Content="Запись" Tag="Record"
                              Padding="16,9" FontSize="13" Margin="0,0,8,0" Checked="Tab_Checked" />
+                <RadioButton x:Name="TabDiscord" Style="{StaticResource ChipRadioStyle}" GroupName="SettingsTabs" Content="Discord" Tag="Discord"
+                             Padding="16,9" FontSize="13" Margin="0,0,8,0" Checked="Tab_Checked" />
                 <RadioButton x:Name="TabSystem" Style="{StaticResource ChipRadioStyle}" GroupName="SettingsTabs" Content="Система" Tag="System"
                              Padding="16,9" FontSize="13" Margin="0,0,8,0" Checked="Tab_Checked" />
             </StackPanel>
@@ -321,6 +323,267 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- ══════════════════════ DISCORD RICH PRESENCE ══════════════════════ -->
+                <Grid x:Name="DiscordPanel" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.02*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="0.98*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Левая колонка: подключение, режим, пресеты -->
+                    <StackPanel Grid.Column="0">
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="20,18">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Margin="0,0,12,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="34" Height="34" CornerRadius="10" Background="#FF5865F2" VerticalAlignment="Center">
+                                                <Path Data="M8,8 H26 A3,3 0 0 1 29,11 V22 A3,3 0 0 1 26,25 H17 L11,30 V25 H8 A3,3 0 0 1 5,22 V11 A3,3 0 0 1 8,8 Z"
+                                                      Fill="White" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="Discord Rich Presence" Style="{StaticResource CardTitle}" />
+                                                <TextBlock Text="Статус в Discord, который меняется вместе с Screeny." Style="{StaticResource CaptionText}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <CheckBox x:Name="DiscordEnabledToggle" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,0,0"
+                                              AutomationProperties.Name="Показывать активность в Discord"
+                                              Checked="DiscordEnabled_Changed" Unchecked="DiscordEnabled_Changed" />
+                                </Grid>
+
+                                <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,14,0,0">
+                                    <StackPanel>
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse x:Name="DiscordStatusDot" Width="8" Height="8" Fill="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <TextBlock x:Name="DiscordStatusText" Text="Rich Presence выключен" Style="{StaticResource LabelText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Button x:Name="DiscordReconnectButton" Style="{StaticResource LinkButtonStyle}" Content="Проверить" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8,0,0,0" Click="DiscordReconnect_Click" AutomationProperties.Name="Проверить подключение к Discord" />
+                                        </Grid>
+                                        <TextBlock x:Name="DiscordStatusDetail" Style="{StaticResource CaptionText}" Margin="0,5,0,0" TextWrapping="Wrap" LineHeight="17"
+                                                   Text="Включите тумблер, чтобы показывать активность в Discord." />
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="Application ID" Style="{StaticResource LabelText}" Margin="0,14,0,0" />
+                                <TextBox x:Name="DiscordApplicationIdBox" Style="{StaticResource InputTextBoxStyle}" MaxLength="48" Tag="Например, 123456789012345678"
+                                         AutomationProperties.Name="Application ID"
+                                         Margin="0,6,0,0" TextChanged="DiscordApplicationId_TextChanged" LostFocus="DiscordApplicationId_LostFocus" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,7,0,0" TextWrapping="Wrap" LineHeight="17"
+                                           Text="Application ID — не токен. Создайте приложение в Discord Developer Portal → New Application → General Information и скопируйте Application ID. Токен бота не нужен." />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,11,0,0">
+                                    <Button x:Name="DiscordPortalButton" Style="{StaticResource SecondaryButtonStyle}" Padding="13,8" FontSize="12.5" Click="DiscordPortal_Click" AutomationProperties.Name="Открыть Discord Developer Portal">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Открыть Developer Portal" VerticalAlignment="Center" />
+                                            <Path Data="M7,17 L17,7 M9,7 H17 V15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="13" Height="13" Stretch="Uniform" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="17"
+                                           Text="Rich Presence работает, пока запущен Discord для Windows. Если Discord закрыт, Screeny подключится сам, когда он появится." />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="20,18" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Режим" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="Что именно Screeny показывает в Discord." Style="{StaticResource CaptionText}" Margin="0,3,0,0" />
+                                <UniformGrid Columns="3" Margin="0,13,0,0">
+                                    <RadioButton x:Name="DiscordModeAuto" Style="{StaticResource ModeCardStyle}" GroupName="DiscordMode" Tag="Auto" Padding="10,9" Margin="0,0,8,8" Checked="DiscordMode_Checked" AutomationProperties.Name="Режим: Авто">
+                                        <StackPanel>
+                                            <TextBlock Text="Авто" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="Следит за экраном" Style="{StaticResource CaptionText}" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="14" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="DiscordModeRecording" Style="{StaticResource ModeCardStyle}" GroupName="DiscordMode" Tag="Recording" Padding="10,9" Margin="0,0,8,8" Checked="DiscordMode_Checked" AutomationProperties.Name="Режим: Запись">
+                                        <StackPanel>
+                                            <TextBlock Text="Запись" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="Всегда про запись" Style="{StaticResource CaptionText}" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="14" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="DiscordModeCreative" Style="{StaticResource ModeCardStyle}" GroupName="DiscordMode" Tag="Creative" Padding="10,9" Margin="0,0,8,8" Checked="DiscordMode_Checked" AutomationProperties.Name="Режим: Творчество">
+                                        <StackPanel>
+                                            <TextBlock Text="Творчество" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="Создаю GIF" Style="{StaticResource CaptionText}" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="14" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="DiscordModeCustom" Style="{StaticResource ModeCardStyle}" GroupName="DiscordMode" Tag="Custom" Padding="10,9" Margin="0,0,8,8" Checked="DiscordMode_Checked" AutomationProperties.Name="Режим: Свой статус">
+                                        <StackPanel>
+                                            <TextBlock Text="Свой статус" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="Полный контроль" Style="{StaticResource CaptionText}" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="14" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="DiscordModeHidden" Style="{StaticResource ModeCardStyle}" GroupName="DiscordMode" Tag="Hidden" Padding="10,9" Margin="0,0,8,8" Checked="DiscordMode_Checked" AutomationProperties.Name="Режим: Скрыто">
+                                        <StackPanel>
+                                            <TextBlock Text="Скрыто" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="Ничего не показывать" Style="{StaticResource CaptionText}" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="14" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </UniformGrid>
+                                <TextBlock x:Name="DiscordModeDescription" Style="{StaticResource CaptionText}" Margin="1,4,0,0" TextWrapping="Wrap" LineHeight="18" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="20,18" Margin="0,16,0,0">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="Пресеты" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="Готовые настроения — их можно менять под себя." Style="{StaticResource CaptionText}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="DiscordPresetLabel" Style="{StaticResource CaptionText}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0" Text="Пресет: Авто" />
+                                </Grid>
+                                <UniformGrid x:Name="DiscordPresetsPanel" Columns="2" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Правая колонка: предпросмотр и кастомизация -->
+                    <StackPanel Grid.Column="2">
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="20,18">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="Предпросмотр" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="Так активность выглядит в профиле Discord." Style="{StaticResource CaptionText}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                    <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="8" Padding="8,4" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <TextBlock Text="DRP" FontFamily="Segoe UI" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextAccentBrush}" />
+                                    </Border>
+                                </Grid>
+
+                                <Border x:Name="PreviewCard" Background="#FF1E1F22" BorderBrush="#FF2B2D31" BorderThickness="1" CornerRadius="18" Padding="16" Margin="0,13,0,0">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="88" Height="88" CornerRadius="16" ClipToBounds="True" VerticalAlignment="Top">
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="#FF5865F2" Offset="0" />
+                                                        <GradientStop Color="#FF7C3AED" Offset="1" />
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
+                                                <Grid>
+                                                    <Image Source="pack://application:,,,/Assets/app.png" Width="54" Height="54" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    <Border x:Name="PreviewAssetPill" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="#B2000000" Padding="5,2" Visibility="Collapsed">
+                                                        <TextBlock x:Name="PreviewAssetText" Text="" FontFamily="Segoe UI" FontSize="8.5" Foreground="#FFE3E5E8" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                                                <TextBlock Text="ИГРАЕТ В" FontFamily="Segoe UI" FontSize="9.5" FontWeight="Bold" Foreground="#FF949BA4" />
+                                                <TextBlock Text="Screeny" FontFamily="Segoe UI" FontSize="16" FontWeight="Bold" Foreground="#FFF2F3F5" Margin="0,2,0,0" />
+                                                <TextBlock x:Name="PreviewDetails" Text="Screeny — GIF Studio" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold" Foreground="#FFF2F3F5" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                                <TextBlock x:Name="PreviewState" Text="Готов к записи области" FontFamily="Segoe UI" FontSize="13" Foreground="#FFB5BAC1" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                <StackPanel x:Name="PreviewTimerPanel" Orientation="Horizontal" Margin="0,8,0,0">
+                                                    <TextBlock Text="◷" FontFamily="Segoe UI Symbol" FontSize="13" Foreground="#FFB5BAC1" VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="PreviewTimerText" Text="00:00" FontFamily="Segoe UI" FontSize="12.5" Foreground="#FFB5BAC1" Margin="5,0,0,0" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                        <WrapPanel x:Name="PreviewButtonsPanel" Margin="0,12,0,0" />
+                                        <TextBlock x:Name="PreviewFooterText" FontFamily="Segoe UI" FontSize="10.5" Foreground="#FF949BA4" TextWrapping="Wrap" Margin="2,10,0,0"
+                                                   Text="Иконка Screeny используется, если картинка не задана." />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="1,9,0,0" TextWrapping="Wrap" LineHeight="17"
+                                           Text="В Discord показывается имя приложения из Developer Portal; превью передаёт настроение и оформление Screeny." />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="20,18" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Кастомизация" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="Строки, картинки, кнопки и таймер. В режиме «Авто» строки задаются самим Screeny." Style="{StaticResource CaptionText}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                <Border x:Name="DiscordCustomHint" Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="10,8" Margin="0,10,0,0" Visibility="Collapsed">
+                                    <TextBlock x:Name="DiscordCustomHintText" Style="{StaticResource CaptionText}" TextWrapping="Wrap" LineHeight="17" />
+                                </Border>
+
+                                <StackPanel x:Name="DiscordCustomFields" Margin="0,2,0,0">
+                                    <TextBlock Text="Строка 1 · details" Style="{StaticResource LabelText}" Margin="0,12,0,0" />
+                                    <TextBox x:Name="DiscordDetailsBox" Style="{StaticResource InputTextBoxStyle}" MaxLength="128" Tag="Например, Собираю GIF" AutomationProperties.Name="Строка 1 (details)" Margin="0,6,0,0" TextChanged="DiscordField_Changed" />
+                                    <TextBlock Text="Строка 2 · state" Style="{StaticResource LabelText}" Margin="0,11,0,0" />
+                                    <TextBox x:Name="DiscordStateBox" Style="{StaticResource InputTextBoxStyle}" MaxLength="128" Tag="Например, Screeny — GIF Studio" AutomationProperties.Name="Строка 2 (state)" Margin="0,6,0,0" TextChanged="DiscordField_Changed" />
+
+                                    <Grid Margin="0,11,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Большая картинка" Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="DiscordLargeImageBox" Style="{StaticResource InputTextBoxStyle}" MaxLength="512" Tag="URL или ключ ассета" AutomationProperties.Name="Большая картинка" Margin="0,6,0,0" TextChanged="DiscordField_Changed" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Подпись к ней" Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="DiscordLargeTextBox" Style="{StaticResource InputTextBoxStyle}" MaxLength="128" Tag="Screeny" AutomationProperties.Name="Подпись к большой картинке" Margin="0,6,0,0" TextChanged="DiscordField_Changed" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid Margin="0,11,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Малая картинка" Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="DiscordSmallImageBox" Style="{StaticResource InputTextBoxStyle}" MaxLength="512" Tag="URL или ключ ассета" AutomationProperties.Name="Малая картинка" Margin="0,6,0,0" TextChanged="DiscordField_Changed" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Подпись к ней" Style="{StaticResource LabelText}" />
+                                            <TextBox x:Name="DiscordSmallTextBox" Style="{StaticResource InputTextBoxStyle}" MaxLength="128" Tag="GIF Studio" AutomationProperties.Name="Подпись к малой картинке" Margin="0,6,0,0" TextChanged="DiscordField_Changed" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="Кнопки" Style="{StaticResource LabelText}" Margin="0,12,0,0" />
+                                    <TextBlock Text="До двух кнопок. URL должен начинаться с http:// или https://." Style="{StaticResource CaptionText}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                    <Grid Margin="0,7,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="122" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="DiscordButton1LabelBox" Style="{StaticResource InputTextBoxStyle}" MaxLength="32" Tag="GitHub" AutomationProperties.Name="Кнопка 1: текст" TextChanged="DiscordField_Changed" />
+                                        <TextBox x:Name="DiscordButton1UrlBox" Grid.Column="2" Style="{StaticResource InputTextBoxStyle}" MaxLength="512" Tag="https://github.com" AutomationProperties.Name="Кнопка 1: ссылка" TextChanged="DiscordField_Changed" />
+                                    </Grid>
+                                    <Grid Margin="0,7,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="122" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="DiscordButton2LabelBox" Style="{StaticResource InputTextBoxStyle}" MaxLength="32" Tag="Discord" AutomationProperties.Name="Кнопка 2: текст" TextChanged="DiscordField_Changed" />
+                                        <TextBox x:Name="DiscordButton2UrlBox" Grid.Column="2" Style="{StaticResource InputTextBoxStyle}" MaxLength="512" Tag="https://discord.com" AutomationProperties.Name="Кнопка 2: ссылка" TextChanged="DiscordField_Changed" />
+                                    </Grid>
+
+                                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,13,0,12" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="Показывать время" Style="{StaticResource LabelText}" />
+                                            <TextBlock Text="Счётчик с начала записи или выбранного режима. В «Авто» — с начала записи, сборки или запуска Screeny." Style="{StaticResource CaptionText}" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="17" />
+                                        </StackPanel>
+                                        <CheckBox x:Name="DiscordTimerToggle" Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Top" Margin="0,1,0,0"
+                                                  AutomationProperties.Name="Показывать время в статусе"
+                                                  Checked="DiscordTimer_Changed" Unchecked="DiscordTimer_Changed" />
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
                 <!-- ══════════════════════ СИСТЕМА ══════════════════════ -->
                 <Grid x:Name="SystemPanel" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
@@ -419,7 +682,7 @@
                                     <Image Source="pack://application:,,,/Assets/app.png" Width="62" Height="62" RenderOptions.BitmapScalingMode="HighQuality" />
                                     <StackPanel Margin="13,2,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="Screeny" FontFamily="Segoe UI" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Text="GIF Studio · версия 1.0.0" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
+                                        <TextBlock Text="GIF Studio · версия 1.1.0" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
                                         <TextBlock Text="Запись области, конвертация и текст на GIF" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </StackPanel>

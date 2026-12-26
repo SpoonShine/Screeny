@@ -33,6 +33,21 @@ public partial class SettingsView : UserControl
     private DispatcherTimer? _resetTimer;
     private bool _resetArmed;
 
+    // Discord Rich Presence
+    private readonly List<(DiscordPreset Preset, RadioButton Root)> _discordPresetButtons = [];
+    private bool _discordLoading;
+    private long? _discordPreviewStartUnix;
+    private DispatcherTimer? _discordPreviewTimer;
+    private static readonly (string A, string B)[] DiscordPresetTones =
+    [
+        ("#7C5CFF", "#22D3EE"),
+        ("#64748B", "#94A3B8"),
+        ("#EC4899", "#FB923C"),
+        ("#10B981", "#84CC16"),
+        ("#F43F5E", "#A855F7"),
+        ("#F59E0B", "#FDE68A"),
+    ];
+
     public SettingsView()
     {
         InitializeComponent();
@@ -41,13 +56,25 @@ public partial class SettingsView : UserControl
         BuildCountdownChips();
         BuildQuickColors();
         BuildPalettePresets();
+        BuildDiscordPresets();
         LoadFromSettings();
+
+        if (App.Discord != null)
+            App.Discord.StatusChanged += OnDiscordStatusChanged;
+        _discordPreviewTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _discordPreviewTimer.Tick += (_, _) =>
+        {
+            if (IsInitialized && DiscordPanel.Visibility == Visibility.Visible)
+                UpdateDiscordPreviewTimer();
+        };
+        _discordPreviewTimer.Start();
     }
 
     public void OnActivated()
     {
         UpdateFfmpegStatus();
         RefreshSummary();
+        UpdateDiscordUi();
     }
 
     // ══════════════════════════ Загрузка / сброс ══════════════════════════
@@ -96,6 +123,7 @@ public partial class SettingsView : UserControl
         BuildRecent();
         UpdateFfmpegStatus();
         RefreshSummary();
+        LoadDiscordFromSettings();
 
         _suppressAngle = false;
         _suppressSize = false;
@@ -157,7 +185,9 @@ public partial class SettingsView : UserControl
         string? tag = (sender as RadioButton)?.Tag?.ToString();
         AppearancePanel.Visibility = tag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
         RecordSettingsPanel.Visibility = tag == "Record" ? Visibility.Visible : Visibility.Collapsed;
+        DiscordPanel.Visibility = tag == "Discord" ? Visibility.Visible : Visibility.Collapsed;
         SystemPanel.Visibility = tag == "System" ? Visibility.Visible : Visibility.Collapsed;
+        if (tag == "Discord") UpdateDiscordUi();
         SettingsScroll.ScrollToTop();
     }
 
@@ -1075,5 +1105,477 @@ public partial class SettingsView : UserControl
         _resetArmed = false;
         ResetButton.Content = "Сбросить настройки";
         ResetHint.Visibility = Visibility.Collapsed;
+    }
+
+    // ══════════════════════════ Discord Rich Presence ══════════════════════════
+
+    private void BuildDiscordPresets()
+    {
+        _discordPresetButtons.Clear();
+        DiscordPresetsPanel.Children.Clear();
+        for (int i = 0; i < Presets.DiscordPresets.Count; i++)
+        {
+            var preset = Presets.DiscordPresets[i];
+            var (a, b) = DiscordPresetTones[i % DiscordPresetTones.Length];
+
+            var name = new TextBlock
+            {
+                Text = preset.Name,
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 7, 0, 0),
+            };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+
+            var desc = new TextBlock
+            {
+                Text = preset.Description,
+                FontSize = 10.5,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 14,
+                Margin = new Thickness(0, 3, 0, 0),
+            };
+            desc.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+
+            var stack = new StackPanel();
+            stack.Children.Add(new Border
+            {
+                Height = 4,
+                Width = 38,
+                CornerRadius = new CornerRadius(2),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Background = MakeDiscordGradient(a, b),
+            });
+            stack.Children.Add(name);
+            stack.Children.Add(desc);
+
+            var card = new RadioButton
+            {
+                Style = (Style)FindResource("ModeCardStyle"),
+                GroupName = "DiscordPreset",
+                Tag = preset.Name,
+                Padding = new Thickness(10, 10, 10, 10),
+                Margin = new Thickness(0, 0, 8, 8),
+                Content = stack,
+                ToolTip = preset.Description,
+            };
+            AutomationProperties.SetName(card, "Пресет: " + preset.Name);
+            card.Checked += DiscordPreset_Checked;
+            DiscordPresetsPanel.Children.Add(card);
+            _discordPresetButtons.Add((preset, card));
+        }
+    }
+
+    private static Brush MakeDiscordGradient(string a, string b)
+    {
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 1),
+        };
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(a), 0));
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(b), 1));
+        return brush;
+    }
+
+    private void LoadDiscordFromSettings()
+    {
+        _discordLoading = true;
+        try
+        {
+            var s = App.Settings;
+            DiscordEnabledToggle.IsChecked = s.DiscordEnabled;
+            DiscordApplicationIdBox.Text = s.DiscordApplicationId;
+            DiscordDetailsBox.Text = s.DiscordDetails;
+            DiscordStateBox.Text = s.DiscordState;
+            DiscordLargeImageBox.Text = s.DiscordLargeImage;
+            DiscordLargeTextBox.Text = s.DiscordLargeText;
+            DiscordSmallImageBox.Text = s.DiscordSmallImage;
+            DiscordSmallTextBox.Text = s.DiscordSmallText;
+            DiscordButton1LabelBox.Text = s.DiscordButton1Label;
+            DiscordButton1UrlBox.Text = s.DiscordButton1Url;
+            DiscordButton2LabelBox.Text = s.DiscordButton2Label;
+            DiscordButton2UrlBox.Text = s.DiscordButton2Url;
+            DiscordTimerToggle.IsChecked = s.DiscordShowTimer;
+            SetDiscordModeChecks(s.DiscordMode);
+            UpdateDiscordPresetSelection();
+            UpdateDiscordModeUi();
+            RefreshDiscordPreview();
+            ApplyDiscordStatus(App.Discord?.Status);
+        }
+        finally
+        {
+            _discordLoading = false;
+        }
+    }
+
+    private void UpdateDiscordUi()
+    {
+        if (!IsInitialized) return;
+        ApplyDiscordStatus(App.Discord?.Status);
+        RefreshDiscordPreview();
+    }
+
+    private void SetDiscordModeChecks(DiscordPresenceMode mode)
+    {
+        DiscordModeAuto.IsChecked = mode == DiscordPresenceMode.Auto;
+        DiscordModeRecording.IsChecked = mode == DiscordPresenceMode.Recording;
+        DiscordModeCreative.IsChecked = mode == DiscordPresenceMode.Creative;
+        DiscordModeCustom.IsChecked = mode == DiscordPresenceMode.Custom;
+        DiscordModeHidden.IsChecked = mode == DiscordPresenceMode.Hidden;
+    }
+
+    private void UpdateDiscordModeUi()
+    {
+        var mode = App.Settings.DiscordMode;
+        DiscordModeDescription.Text = mode switch
+        {
+            DiscordPresenceMode.Auto => "Строки меняются сами: запись, сборка GIF, конвертация, текст и настройки. Картинки, кнопки и таймер берутся из полей ниже.",
+            DiscordPresenceMode.Recording => "Всегда показывает запись области. Если сейчас идёт запись, таймер стартует вместе с ней; свои строки можно задать ниже.",
+            DiscordPresenceMode.Creative => "Всегда показывает творческий процесс «Создаю GIF». Свои строки можно задать ниже.",
+            DiscordPresenceMode.Custom => "Полностью ваши строки, картинки, кнопки и таймер. Если строки пустые, используются значения по умолчанию.",
+            _ => "Активность не отправляется. Подключение к Discord не требуется; поля ниже сохраняются на случай возврата.",
+        };
+
+        bool auto = mode == DiscordPresenceMode.Auto;
+        bool hidden = mode == DiscordPresenceMode.Hidden;
+        DiscordCustomFields.IsEnabled = !hidden;
+        DiscordDetailsBox.IsEnabled = !auto && !hidden;
+        DiscordStateBox.IsEnabled = !auto && !hidden;
+        DiscordCustomHint.Visibility = auto || hidden ? Visibility.Visible : Visibility.Collapsed;
+        DiscordCustomHintText.Text = auto
+            ? "В режиме «Авто» строки 1 и 2 определяются автоматически. Картинки, подписи, кнопки и таймер продолжают работать."
+            : hidden
+                ? "Режим «Скрыто»: активность не отправляется в Discord. Значения ниже сохранятся, когда вы вернёте другой режим."
+                : "";
+    }
+
+    private void UpdateDiscordPresetSelection()
+    {
+        var s = App.Settings;
+        bool previous = _discordLoading;
+        _discordLoading = true;
+        try
+        {
+            foreach (var (preset, root) in _discordPresetButtons)
+                root.IsChecked = preset.Name == s.DiscordPreset;
+            DiscordPresetLabel.Text = "Пресет: " + DiscordPresenceBuilder.PresetLabelFor(s.DiscordMode, s.DiscordPreset);
+        }
+        finally
+        {
+            _discordLoading = previous;
+        }
+    }
+
+    private static bool DiscordStylingMatchesAutoPreset(AppSettings s)
+    {
+        var p = Presets.DiscordPresetByName("Авто");
+        if (p == null) return false;
+        return s.DiscordLargeImage == p.LargeImage
+               && s.DiscordLargeText == p.LargeText
+               && s.DiscordSmallImage == p.SmallImage
+               && s.DiscordSmallText == p.SmallText
+               && s.DiscordShowTimer == p.ShowTimer
+               && s.DiscordButton1Label == p.Button1Label
+               && s.DiscordButton1Url == p.Button1Url
+               && s.DiscordButton2Label == p.Button2Label
+               && s.DiscordButton2Url == p.Button2Url;
+    }
+
+    private void MarkDiscordCustom()
+    {
+        if (_discordLoading) return;
+        var s = App.Settings;
+        if (s.DiscordPreset == "Своё") return;
+        s.DiscordPreset = "Своё";
+        UpdateDiscordPresetSelection();
+    }
+
+    private void DiscordEnabled_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _discordLoading || !IsInitialized) return;
+        App.Settings.DiscordEnabled = DiscordEnabledToggle.IsChecked == true;
+        DiscordReconnectButton.IsEnabled = App.Settings.DiscordEnabled;
+        App.NotifySettingsChanged(false);
+    }
+
+    private void DiscordMode_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _discordLoading || !IsInitialized) return;
+        if (sender is not RadioButton rb || !Enum.TryParse<DiscordPresenceMode>(rb.Tag?.ToString(), out var mode)) return;
+        var s = App.Settings;
+        if (s.DiscordMode == mode) return;
+
+        // Если пользователь переключает режим с готового пресета, «Запись» и «Творчество»
+        // показывают свои встроенные строки, а не текст прошлого пресета. Свои правки
+        // (пресет «Своё») не затираем.
+        bool wasPreset = s.DiscordPreset != "Своё";
+        s.DiscordMode = mode;
+        s.DiscordPreset = mode == DiscordPresenceMode.Auto && DiscordStylingMatchesAutoPreset(s)
+            ? "Авто"
+            : "Своё";
+        if (wasPreset && mode is DiscordPresenceMode.Recording or DiscordPresenceMode.Creative)
+        {
+            s.DiscordDetails = "";
+            s.DiscordState = "";
+            DiscordDetailsBox.Text = "";
+            DiscordStateBox.Text = "";
+        }
+        UpdateDiscordPresetSelection();
+        UpdateDiscordModeUi();
+        App.NotifySettingsChanged(false);
+        RefreshDiscordPreview();
+    }
+
+    private void DiscordPreset_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _discordLoading || !IsInitialized) return;
+        if (sender is not RadioButton rb) return;
+        var preset = Presets.DiscordPresetByName(rb.Tag?.ToString());
+        if (preset != null) ApplyDiscordPreset(preset);
+    }
+
+    private void ApplyDiscordPreset(DiscordPreset preset)
+    {
+        bool previous = _discordLoading;
+        _discordLoading = true;
+        try
+        {
+            var s = App.Settings;
+            s.DiscordMode = preset.Mode;
+            s.DiscordPreset = preset.Name;
+            s.DiscordDetails = preset.Details;
+            s.DiscordState = preset.State;
+            s.DiscordLargeImage = preset.LargeImage;
+            s.DiscordLargeText = preset.LargeText;
+            s.DiscordSmallImage = preset.SmallImage;
+            s.DiscordSmallText = preset.SmallText;
+            s.DiscordShowTimer = preset.ShowTimer;
+            s.DiscordButton1Label = preset.Button1Label;
+            s.DiscordButton1Url = preset.Button1Url;
+            s.DiscordButton2Label = preset.Button2Label;
+            s.DiscordButton2Url = preset.Button2Url;
+
+            DiscordDetailsBox.Text = preset.Details;
+            DiscordStateBox.Text = preset.State;
+            DiscordLargeImageBox.Text = preset.LargeImage;
+            DiscordLargeTextBox.Text = preset.LargeText;
+            DiscordSmallImageBox.Text = preset.SmallImage;
+            DiscordSmallTextBox.Text = preset.SmallText;
+            DiscordButton1LabelBox.Text = preset.Button1Label;
+            DiscordButton1UrlBox.Text = preset.Button1Url;
+            DiscordButton2LabelBox.Text = preset.Button2Label;
+            DiscordButton2UrlBox.Text = preset.Button2Url;
+            DiscordTimerToggle.IsChecked = preset.ShowTimer;
+
+            SetDiscordModeChecks(preset.Mode);
+            UpdateDiscordPresetSelection();
+            UpdateDiscordModeUi();
+        }
+        finally
+        {
+            _discordLoading = previous;
+        }
+        App.NotifySettingsChanged(false);
+        RefreshDiscordPreview();
+    }
+
+    private void DiscordField_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_loading || _discordLoading || !IsInitialized) return;
+        var s = App.Settings;
+        if (ReferenceEquals(sender, DiscordDetailsBox))
+            s.DiscordDetails = DiscordPresenceBuilder.CleanText(DiscordDetailsBox.Text, 128);
+        else if (ReferenceEquals(sender, DiscordStateBox))
+            s.DiscordState = DiscordPresenceBuilder.CleanText(DiscordStateBox.Text, 128);
+        else if (ReferenceEquals(sender, DiscordLargeImageBox))
+            s.DiscordLargeImage = DiscordPresenceBuilder.CleanText(DiscordLargeImageBox.Text, 512);
+        else if (ReferenceEquals(sender, DiscordLargeTextBox))
+            s.DiscordLargeText = DiscordPresenceBuilder.CleanText(DiscordLargeTextBox.Text, 128);
+        else if (ReferenceEquals(sender, DiscordSmallImageBox))
+            s.DiscordSmallImage = DiscordPresenceBuilder.CleanText(DiscordSmallImageBox.Text, 512);
+        else if (ReferenceEquals(sender, DiscordSmallTextBox))
+            s.DiscordSmallText = DiscordPresenceBuilder.CleanText(DiscordSmallTextBox.Text, 128);
+        else if (ReferenceEquals(sender, DiscordButton1LabelBox))
+            s.DiscordButton1Label = DiscordPresenceBuilder.CleanText(DiscordButton1LabelBox.Text, 32);
+        else if (ReferenceEquals(sender, DiscordButton1UrlBox))
+            s.DiscordButton1Url = DiscordPresenceBuilder.CleanText(DiscordButton1UrlBox.Text, 512);
+        else if (ReferenceEquals(sender, DiscordButton2LabelBox))
+            s.DiscordButton2Label = DiscordPresenceBuilder.CleanText(DiscordButton2LabelBox.Text, 32);
+        else if (ReferenceEquals(sender, DiscordButton2UrlBox))
+            s.DiscordButton2Url = DiscordPresenceBuilder.CleanText(DiscordButton2UrlBox.Text, 512);
+        else
+            return;
+
+        MarkDiscordCustom();
+        App.NotifySettingsChanged(false);
+        RefreshDiscordPreview();
+    }
+
+    private void DiscordTimer_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _discordLoading || !IsInitialized) return;
+        App.Settings.DiscordShowTimer = DiscordTimerToggle.IsChecked == true;
+        MarkDiscordCustom();
+        App.NotifySettingsChanged(false);
+        RefreshDiscordPreview();
+    }
+
+    private void DiscordApplicationId_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_loading || _discordLoading || !IsInitialized) return;
+        App.Settings.DiscordApplicationId = DiscordPresenceBuilder.NormalizeApplicationId(DiscordApplicationIdBox.Text);
+        App.NotifySettingsChanged(false);
+    }
+
+    private void DiscordApplicationId_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _discordLoading || !IsInitialized) return;
+        string normalized = DiscordPresenceBuilder.NormalizeApplicationId(DiscordApplicationIdBox.Text);
+        if (DiscordApplicationIdBox.Text != normalized)
+        {
+            _discordLoading = true;
+            try { DiscordApplicationIdBox.Text = normalized; }
+            finally { _discordLoading = false; }
+        }
+        App.Settings.DiscordApplicationId = normalized;
+        App.NotifySettingsChanged(false);
+    }
+
+    private void DiscordReconnect_Click(object sender, RoutedEventArgs e)
+    {
+        App.Discord?.Reconnect();
+    }
+
+    private void DiscordPortal_Click(object sender, RoutedEventArgs e)
+    {
+        FileActions.OpenUrl("https://discord.com/developers/applications");
+    }
+
+    private void OnDiscordStatusChanged(DiscordStatus status)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => ApplyDiscordStatus(status));
+            return;
+        }
+        ApplyDiscordStatus(status);
+    }
+
+    private void ApplyDiscordStatus(DiscordStatus? status)
+    {
+        if (!IsInitialized) return;
+        status ??= new DiscordStatus(
+            DiscordConnectionState.Disabled,
+            "Rich Presence выключен",
+            "Включите тумблер, чтобы показывать активность в Discord.");
+        DiscordStatusText.Text = status.Text;
+        DiscordStatusDetail.Text = status.Detail;
+        string brushKey = status.State switch
+        {
+            DiscordConnectionState.Connected => "SuccessBrush",
+            DiscordConnectionState.Connecting => "AccentBrush",
+            DiscordConnectionState.Hidden => "WarningBrush",
+            DiscordConnectionState.NoApplicationId => "WarningBrush",
+            DiscordConnectionState.DiscordNotRunning => "WarningBrush",
+            DiscordConnectionState.InvalidApplicationId => "DangerBrush",
+            DiscordConnectionState.Error => "DangerBrush",
+            _ => "TextMutedBrush",
+        };
+        DiscordStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, brushKey);
+        DiscordReconnectButton.IsEnabled = App.Settings.DiscordEnabled;
+    }
+
+    private void RefreshDiscordPreview()
+    {
+        if (!IsInitialized) return;
+        var settings = App.Settings;
+        var context = App.Shell?.DiscordContext ?? new DiscordPresenceContext(
+            AppStartUnix: DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        DiscordActivityPlan plan;
+        try
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            plan = App.Discord?.BuildPreview(settings, context)
+                   ?? DiscordPresenceBuilder.Build(DiscordSettingsSnapshot.From(settings), context, now, now);
+        }
+        catch
+        {
+            plan = DiscordActivityPlan.Hidden;
+        }
+
+        bool hidden = !plan.Visible;
+        PreviewDetails.Text = hidden ? "Rich Presence скрыт" : plan.Details;
+        PreviewState.Text = hidden ? "Режим «Скрыто»: активность не отправляется" : plan.State;
+        _discordPreviewStartUnix = plan.StartUnix;
+        UpdateDiscordPreviewTimer();
+
+        bool hasImage = !hidden && !string.IsNullOrEmpty(plan.LargeImage);
+        PreviewAssetPill.Visibility = hasImage ? Visibility.Visible : Visibility.Collapsed;
+        PreviewAssetText.Text = hasImage ? ShortenDiscordText(plan.LargeImage!, 20) : "";
+
+        PreviewButtonsPanel.Children.Clear();
+        if (!hidden)
+        {
+            foreach (var button in plan.Buttons)
+            {
+                var chip = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromRgb(0x2B, 0x2D, 0x31)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x4E, 0x50, 0x58)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(9),
+                    Padding = new Thickness(13, 7, 13, 7),
+                    Margin = new Thickness(0, 0, 8, 8),
+                    ToolTip = button.Url,
+                    Child = new TextBlock
+                    {
+                        Text = button.Label,
+                        FontSize = 12.5,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = new SolidColorBrush(Color.FromRgb(0xF2, 0xF3, 0xF5)),
+                    },
+                };
+                PreviewButtonsPanel.Children.Add(chip);
+            }
+        }
+
+        PreviewFooterText.Text = BuildDiscordPreviewFooter(plan, hidden);
+        PreviewCard.Opacity = hidden ? 0.72 : 1.0;
+    }
+
+    private void UpdateDiscordPreviewTimer()
+    {
+        if (!IsInitialized) return;
+        if (_discordPreviewStartUnix is long start)
+        {
+            PreviewTimerPanel.Visibility = Visibility.Visible;
+            PreviewTimerText.Text = DiscordPresenceBuilder.FormatTimer(
+                start, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        }
+        else
+        {
+            PreviewTimerPanel.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private static string BuildDiscordPreviewFooter(DiscordActivityPlan plan, bool hidden)
+    {
+        if (hidden) return "Активность не отправляется в Discord.";
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(plan.LargeImage)) parts.Add($"картинка: {ShortenDiscordText(plan.LargeImage!, 30)}");
+        if (!string.IsNullOrEmpty(plan.LargeText)) parts.Add($"подпись: «{ShortenDiscordText(plan.LargeText!, 36)}»");
+        if (!string.IsNullOrEmpty(plan.SmallImage)) parts.Add($"малая: {ShortenDiscordText(plan.SmallImage!, 30)}");
+        if (!string.IsNullOrEmpty(plan.SmallText)) parts.Add($"малая подпись: «{ShortenDiscordText(plan.SmallText!, 36)}»");
+        if (plan.Buttons.Count > 0) parts.Add($"кнопок: {plan.Buttons.Count}");
+        return parts.Count == 0
+            ? "Иконка Screeny используется, если картинка не задана."
+            : "Ассеты: " + string.Join(" · ", parts);
+    }
+
+    private static string ShortenDiscordText(string text, int maxLength)
+    {
+        if (text.Length <= maxLength) return text;
+        return text[..Math.Max(1, maxLength - 1)] + "…";
     }
 }

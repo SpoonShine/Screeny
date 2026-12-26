@@ -100,4 +100,33 @@ public static class Presets
     ];
 
     public static readonly string[] FpsPresets = ["10", "12", "15", "20", "24", "30", "50", "60"];
+
+    /// <summary>Пресеты Discord Rich Presence. Поля можно менять — тогда пресет станет «Своё».</summary>
+    public static readonly IReadOnlyList<DiscordPreset> DiscordPresets =
+    [
+        new("Авто", "Следит за экраном: запись, GIF, текст, настройки",
+            DiscordPresenceMode.Auto,
+            "", "", "", "Screeny", "", "", true, "", "", "", ""),
+        new("Минимализм", "Короткий статус без таймера и кнопок",
+            DiscordPresenceMode.Custom,
+            "Screeny", "GIF-студия", "", "Screeny", "", "", false, "", "", "", ""),
+        new("Стример", "Для тех, кто делится GIF в чате",
+            DiscordPresenceMode.Custom,
+            "Готовлю GIF для чата", "Screeny · запись области", "", "Screeny", "", "", true,
+            "GitHub", "https://github.com", "Discord", "https://discord.com"),
+        new("Разработчик", "Сборка GIF, палитры и текста",
+            DiscordPresenceMode.Creative,
+            "Собираю GIF", "Screeny — GIF Studio", "", "Screeny", "", "", true,
+            "GitHub", "https://github.com", "", ""),
+        new("Неон", "Яркий статус для неоновой мастерской",
+            DiscordPresenceMode.Custom,
+            "Screeny ✦ GIF Studio", "Неоновая мастерская", "", "Screeny", "", "", true,
+            "GitHub", "https://github.com", "", ""),
+        new("Свой статус", "Чистый холст для собственной подписи",
+            DiscordPresenceMode.Custom,
+            "", "", "", "", "", "", true, "", "", "", ""),
+    ];
+
+    public static DiscordPreset? DiscordPresetByName(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? null : DiscordPresets.FirstOrDefault(p => p.Name == name);
 }

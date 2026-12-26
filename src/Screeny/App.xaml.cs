@@ -23,6 +23,7 @@ public partial class App : Application
     public static FfmpegService Ffmpeg { get; private set; } = new();
     public static GifEncoderService Encoder { get; private set; } = null!;
     public static StartupService StartupManager { get; private set; } = new();
+    public static DiscordPresenceService Discord { get; private set; } = null!;
     public static TrayService? Tray { get; private set; }
     public static MainWindow? Shell { get; private set; }
     public static string? OpenOnStartupPath { get; private set; }
@@ -56,6 +57,12 @@ public partial class App : Application
         StartupManager = new StartupService();
         // Держим автозапуск актуальным, если exe перенесли.
         StartupManager.Sync(Settings.RunAtStartup);
+
+        Discord = new DiscordPresenceService();
+        Discord.Update(Settings, new DiscordPresenceContext(
+            Page: DiscordAppPage.Record,
+            AppStartUnix: DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+        Discord.Start();
 
         Tray = new TrayService();
         Shell = new MainWindow();
@@ -136,8 +143,21 @@ public partial class App : Application
     public static void NotifySettingsChanged(bool applyTheme)
     {
         if (applyTheme) ThemeManager.Apply(Settings);
+        SyncDiscord();
         SettingsChanged?.Invoke(null, EventArgs.Empty);
         ScheduleSave();
+    }
+
+    /// <summary>Передаёт Discord-сервису актуальные настройки и контекст текущего экрана.</summary>
+    public static void SyncDiscord()
+    {
+        try
+        {
+            if (Discord == null) return;
+            Discord.Update(Settings, Shell?.DiscordContext ?? new DiscordPresenceContext(
+                AppStartUnix: Shell?.AppStartUnix ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+        }
+        catch { }
     }
 
     public static void ScheduleSave()
@@ -185,6 +205,7 @@ public partial class App : Application
         try
         {
             SaveSettingsNow();
+            try { Discord?.Stop(); } catch { }
             try { Tray?.Dispose(); } catch { }
             Tray = null;
             _listenerCts?.Cancel();

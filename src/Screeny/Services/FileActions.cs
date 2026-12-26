@@ -19,6 +19,16 @@ public static class FileActions
         catch { }
     }
 
+    public static void OpenUrl(string url)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(url)) return;
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch { }
+    }
+
     public static void RevealInExplorer(string path)
     {
         try
